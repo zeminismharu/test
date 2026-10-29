@@ -1,7 +1,7 @@
 {
-  "name": "영단어 튜터",
-  "short_name": "단어튜터",
-  "description": "올린 영단어로 10문제씩 복습하는 튜터",
+  "name": "영단어 테스트",
+  "short_name": "단어테스트",
+  "description": "올린 영단어로 10문제씩 복습하는 단어 시험",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

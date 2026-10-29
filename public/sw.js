@@ -1,5 +1,5 @@
 // 앱 화면은 캐시해서 오프라인에서도 열리게 하고, /api 요청은 항상 네트워크로 보낸다.
-const CACHE = "word-tutor-v1";
+const CACHE = "word-test-v2";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

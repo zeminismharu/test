@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>영단어 튜터</title>
+<title>영단어 테스트</title>
 <meta name="theme-color" content="#2E9E6A">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
@@ -106,7 +106,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <h1 id="title">영단어 튜터</h1>
+    <h1 id="title">영단어 테스트</h1>
     <button class="icon-btn hidden" id="backBtn">← 홈</button>
   </header>
 
@@ -347,7 +347,7 @@ function gradeKo(answer, correctKo) {
 
 // ---------- 화면 전환 ----------
 const SCREENS = ["home", "add", "list", "sync", "quiz", "result"];
-const TITLES = { home: "영단어 튜터", add: "단어 올리기", list: "단어장", sync: "동기화", quiz: "시험", result: "결과" };
+const TITLES = { home: "영단어 테스트", add: "단어 올리기", list: "단어장", sync: "동기화", quiz: "시험", result: "결과" };
 function show(name) {
   for (const s of SCREENS) $(s).classList.toggle("hidden", s !== name);
   $("title").textContent = TITLES[name];
