@@ -5,20 +5,10 @@
 - `public/` — 앱 화면 (index.html, manifest, service worker, 아이콘)
 - `functions/api/sync.js` — 기기 간 동기화 API (KV 바인딩 이름: `WORDS`)
 
-## Cloudflare Pages 배포 (GitHub 연결)
+## 배포
 
-1. Cloudflare 대시보드 → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → 이 저장소 선택
-2. 빌드 설정
-   - Production branch: `word-test`
-   - Framework preset: `None`
-   - Build command: 비움
-   - Build output directory: `public`
-3. **Save and Deploy**
-4. 동기화용 KV 연결
-   - **Storage & Databases → KV** → **Create namespace** (이름 예: `word-test-words`)
-   - Pages 프로젝트 → **Settings → Bindings** → **Add → KV namespace**
-     - Variable name: `WORDS`, 방금 만든 namespace 선택
-   - **Deployments**에서 최신 배포를 **Retry deployment** (바인딩은 다시 배포해야 적용됨)
-5. `https://<프로젝트>.pages.dev/api/sync` 가 `{"ok":true}` 를 돌려주면 완료
+`word-test` 브랜치에 올리면 GitHub Actions(`.github/workflows/deploy.yml`)가 자동으로 Cloudflare Pages(프로젝트 `word-test`)에 배포합니다.
+저장소에 있는 `CLOUDFLARE_API_TOKEN` · `CLOUDFLARE_ACCOUNT_ID` 비밀값을 쓰고, 동기화 저장소(KV `word-test-words`)는 없으면 만들어 `WORDS` 로 연결합니다.
 
-이후 `word-test` 브랜치에 푸시할 때마다 자동으로 다시 배포됩니다.
+- 주소: https://word-test.pages.dev (이름이 이미 쓰이고 있으면 Actions 로그의 '주소 확인'에 나온 주소)
+- `/api/sync` 가 `{"ok":true}` 를 돌려주면 동기화까지 정상

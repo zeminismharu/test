@@ -1,0 +1,82 @@
+# 영단어 테스트 배포
+#
+# word-test 브랜치에 올리면 자동으로 돕니다. (Actions 탭에서 Run workflow 로 직접 돌려도 됩니다)
+# 비밀값은 이 저장소에 이미 있는 CLOUDFLARE_API_TOKEN · CLOUDFLARE_ACCOUNT_ID 를 같이 씁니다.
+# 동기화 저장소(KV)는 없으면 알아서 만들고 사이트에 WORDS 로 연결합니다.
+
+name: 영단어 테스트 배포
+
+on:
+  push:
+    branches: [word-test]
+  workflow_dispatch:
+
+env:
+  PROJECT: word-test
+  KV_NAME: word-test-words
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 비밀값 확인 · wrangler 설치
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID 비밀값이 이 저장소에 없습니다."
+            exit 1
+          fi
+          npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
+          npx wrangler --version
+
+      - name: 프로젝트 · 동기화 저장소 준비
+        run: |
+          set -euo pipefail
+          npx wrangler pages project create "$PROJECT" --production-branch=word-test || echo "(프로젝트가 이미 있습니다)"
+
+          find_kv() { npx wrangler kv namespace list | sed -n '/^\[/,$p' | jq -r --arg n "$KV_NAME" '.[] | select(.title==$n or (.title|endswith("-"+$n))) | .id' | head -1; }
+          KV_ID=$(find_kv)
+          if [ -z "$KV_ID" ]; then
+            npx wrangler kv namespace create "$KV_NAME"
+            KV_ID=$(find_kv)
+          fi
+          [ -n "$KV_ID" ] || { echo "::error::KV 저장소를 만들거나 찾지 못했습니다."; exit 1; }
+
+          BODY=$(jq -n --arg kv "$KV_ID" '{
+            deployment_configs: {
+              production: {
+                compatibility_date: "2026-10-01",
+                kv_namespaces: { WORDS: { namespace_id: $kv } }
+              }
+            }
+          }')
+          RES=$(curl -sS -X PATCH \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            --data "$BODY")
+          if [ "$(echo "$RES" | jq -r '.success')" != "true" ]; then
+            echo "$RES" | jq '.errors'
+            echo "::error::사이트에 KV 를 연결하지 못했습니다."
+            exit 1
+          fi
+          echo "연결됨 → WORDS: $KV_ID"
+          echo "SUBDOMAIN=$(echo "$RES" | jq -r '.result.subdomain')" >> "$GITHUB_ENV"
+
+      - name: Cloudflare Pages 에 올리기
+        run: npx wrangler pages deploy public --project-name="$PROJECT" --branch=word-test --commit-dirty=true
+
+      - name: 주소 확인
+        run: |
+          URL="https://${SUBDOMAIN:-$PROJECT.pages.dev}"
+          echo "✅ 배포 끝: $URL"
+          sleep 10
+          curl -sS "$URL/api/sync" || true
