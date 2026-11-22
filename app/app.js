@@ -163,6 +163,7 @@ function bindStatic() {
   });
 
   $('#viewerClose').onclick = () => ($('#viewer').hidden = true);
+  bindViewerNav();
   $('#viewer').onclick = (e) => { if (e.target.id === 'viewer') $('#viewer').hidden = true; };
 }
 
@@ -1476,12 +1477,61 @@ function fileRow(f, i, del = false) {
   </li>`;
 }
 
-function openViewer(src, caption = '') {
-  $('#viewerImg').src = src;
-  const c = $('#viewerCap');
-  if (c) { c.textContent = caption || ''; c.hidden = !caption; }
+// 크게 보기. 사진이 여러 장이면 ‹ › 단추·키보드 ← →·손가락 밀기로 넘깁니다.
+const viewer = { list: [], i: 0, onMove: null };
+function openViewer(src, caption = '', list = null, index = 0, onMove = null) {
+  viewer.list = list || [{ src, caption }];
+  viewer.i = list ? index : 0;
+  viewer.onMove = onMove;
+  showViewer();
   $('#viewer').hidden = false;
 }
+function showViewer() {
+  const { list, i } = viewer;
+  const cur = list[i];
+  $('#viewerImg').src = cur.src;
+  const c = $('#viewerCap');
+  c.textContent = cur.caption || '';
+  c.hidden = !cur.caption;
+  const many = list.length > 1;
+  $('#viewerPrev').hidden = !many || i === 0;
+  $('#viewerNext').hidden = !many || i === list.length - 1;
+  $('#viewerCount').hidden = !many;
+  $('#viewerCount').textContent = `${i + 1} / ${list.length}`;
+}
+function moveViewer(d) {
+  const n = viewer.i + d;
+  if (n < 0 || n >= viewer.list.length) return;
+  viewer.i = n;
+  showViewer();
+  viewer.onMove?.(n); // 뒤의 상세 화면도 같은 사진으로
+}
+function bindViewerNav() {
+  $('#viewerPrev').onclick = (e) => { e.stopPropagation(); moveViewer(-1); };
+  $('#viewerNext').onclick = (e) => { e.stopPropagation(); moveViewer(1); };
+  let sx = null;
+  $('#viewer').addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+  $('#viewer').addEventListener('touchend', (e) => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    sx = null;
+    if (Math.abs(dx) > 50) moveViewer(dx < 0 ? 1 : -1);
+  });
+  // 키보드: 크게 보기가 열려 있으면 그쪽 먼저(Esc 는 크게 보기만 닫기), 아니면 상세 화면 사진 넘기기
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    if (!$('#viewer').hidden) {
+      if (e.key === 'Escape') { $('#viewer').hidden = true; e.stopImmediatePropagation(); }
+      else if (e.key === 'ArrowLeft') { moveViewer(-1); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { moveViewer(1); e.preventDefault(); }
+      return;
+    }
+    if (typing || !detailNav) return;
+    if (e.key === 'ArrowLeft') { detailNav(-1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { detailNav(1); e.preventDefault(); }
+  }, true);
+}
+let detailNav = null; // 상세 화면이 열려 있을 때 사진 넘기기
 
 function openDetail(id) {
   const it = state.items.find((i) => i.id === id);
@@ -1542,11 +1592,34 @@ function openDetail(id) {
       $('#capEdit').onclick = () => needLogin(() => showCap(true));
     };
     showCap();
-    car.querySelectorAll('img').forEach((img, i) => (img.onclick = () => openViewer(img.src, it.captions?.[it.images[i]])));
+    const els = [...car.querySelectorAll('img')];
+    // 사진 i 번째로 넘기기 (컴퓨터: ‹ › 단추·← → 키)
+    const goTo = (i) => {
+      const el = els[Math.max(0, Math.min(els.length - 1, i))];
+      if (el) car.scrollTo({ left: el.offsetLeft - (car.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+    };
+    if (els.length > 1) {
+      const wrap = document.createElement('div');
+      wrap.className = 'car-wrap';
+      car.before(wrap);
+      wrap.append(car);
+      wrap.insertAdjacentHTML('beforeend', `<button class="car-nav prev" id="carPrev" type="button" aria-label="이전 사진"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="car-nav next" id="carNext" type="button" aria-label="다음 사진"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`);
+      $('#carPrev').onclick = () => goTo(cur - 1);
+      $('#carNext').onclick = () => goTo(cur + 1);
+      detailNav = (d) => { if ($('#carousel') !== car) { detailNav = null; return; } if (!$('#sheet').hidden) goTo(cur + d); };
+    } else detailNav = null;
+    const navState = () => {
+      if (!$('#carPrev')) return;
+      $('#carPrev').disabled = cur === 0;
+      $('#carNext').disabled = cur === els.length - 1;
+    };
+    navState();
+    const gallery = it.images.map((k, j) => ({ src: `/img/${k}`, caption: it.captions?.[k] || '' }));
+    els.forEach((img, i) => (img.onclick = () => openViewer(img.src, '', gallery, i, (n) => goTo(n))));
     if (imgs.length > 1) car.addEventListener('scroll', () => {
       const i = Math.min(imgs.length - 1, Math.round(car.scrollLeft / (car.firstElementChild.offsetWidth + 8)));
       $('#dots').textContent = `${i + 1} / ${imgs.length}`;
-      if (i !== cur && !$('#capText')) { cur = i; showCap(); }
+      if (i !== cur && !$('#capText')) { cur = i; showCap(); navState(); }
     }, { passive: true });
   }
   if ($('#dPlace')) $('#dPlace').onclick = () => openVenue(it.place);
