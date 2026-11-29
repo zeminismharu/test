@@ -24,6 +24,9 @@ jobs:
           console.log('\n작가');
           for (const a of artists) console.log([JSON.stringify(a.name), a.count + '개', '소개=' + JSON.stringify((a.description || '').slice(0, 60)), '대표작=' + (a.works || []).length].join(' | '));
           for (const i of items) if (i.artist) console.log('  작가항목', JSON.stringify(i.artist), JSON.stringify(i.title), JSON.stringify(i.place), JSON.stringify((i.memo || '').slice(0, 150)), JSON.stringify(i.tags));
+          const { venues = [] } = await get('/api/venues').catch(() => ({}));
+          console.log('\n전시관 정보');
+          for (const v of venues) console.log([JSON.stringify(v.name), '휴관=' + JSON.stringify(v.info?.closed || ''), '시간=' + JSON.stringify((v.info?.hours || '').replace(/\n/g, ' / ')), '찾은날=' + (v.updatedAt ? day(v.updatedAt) : '-')].join(' | '));
           console.log('\n가볼 곳');
           for (const t of todo) console.log([t.name, t.area, t.done ? '체크' : '', t.visited ? 'visited=' + t.visited : ''].join(' | '), JSON.stringify(Object.keys(t)));
           JS
