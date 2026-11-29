@@ -1,0 +1,15 @@
+name: 전시관 정보 넣기 (사람이 확인한 목록)
+
+# data/venues.json 의 운영시간·휴관일을 사이트 전시관 정보에 넣습니다.
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 넣기
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: node scripts/import-venues.mjs
