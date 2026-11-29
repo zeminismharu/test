@@ -62,6 +62,8 @@ const DEFAULT_MODEL = 'gemini-3.6-flash';
 // 기본 모델이 한도(429)나 붐빔(5xx)에 걸리면 다른 모델로 넘어갑니다.
 const FALLBACK_MODEL = 'gemini-3.8-flash';
 // 앱이 먼저 쉬는 기본 한도 (첫 화면 카드에서 바꿀 수 있음). 두 모델을 합쳐 하루 40회 중 여유를 둠.
+// 저절로 구글 AI 를 부르지 않기 (사장님이 단추를 누를 때만). 2026-11-29
+const AUTO_AI_OFF = true;
 const DEFAULT_LIMITS = { aiRpm: 4, aiDailyRequests: 36 };
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGES = 60; // 한 관람에 사진이 많아 합칠 수 있도록
@@ -753,6 +755,9 @@ async function saveWorks(request, env, name) {
 // 새 작가가 생기면 응답을 보낸 뒤 뒤에서 바로 소개·대표작을 찾습니다.
 // 같은 작가를 여러 번 찾지 않도록 빈 줄을 먼저 넣고, 넣는 데 성공한 요청만 찾습니다.
 function queueArtist(env, ctx, name) {
+  // 2026-11-29 사장님: "내가 누르기 전에 구글 AI 돌리지 말아줘" → 저장할 때 저절로 찾지 않음.
+  // 작가 탭의 '지금 채우기'를 누르면 그때 찾습니다.
+  if (AUTO_AI_OFF) return;
   if (!name || !ctx?.waitUntil || !env.GEMINI_API_KEY) return;
   ctx.waitUntil((async () => {
     const r = await env.DB.prepare("INSERT OR IGNORE INTO artists (name, description, sources, by_ai, updated_at, works) VALUES (?, '', '[]', 0, ?, '[]')")

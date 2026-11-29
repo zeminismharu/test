@@ -44,7 +44,7 @@ async function init() {
   renderSkeleton();
   const [session] = await Promise.all([api('/api/session').catch(() => ({})), loadAll(), loadStats()]);
   state.loggedIn = !!session.loggedIn;
-  kickJobs();
+  // 2026-11-29 사장님: "내가 누르기 전에 구글 AI 돌리지 말아줘" → 화면을 열 때 대기 일을 처리하지 않음 (kickJobs 안 부름)
   state.open = !!session.open;
   renderAuth();
   route();
@@ -438,7 +438,7 @@ function renderHero() {
       <span class="energy-head"><span class="energy-label">${ICON.spark}AI 에너지${isClaude ? ' (Claude)' : ''}</span><b>${enPct == null ? '한도 미정' : `${enPct}%`}</b></span>
       <span class="bar energy-bar ${enLevel}"><i style="width:${enPct == null ? 100 : enPct}%"></i></span>
       <span class="bar-caption">${esc(aiCaption)}</span>
-      ${state.stats?.jobs?.waiting ? `<span class="bar-caption jobs-line">⏳ 기다리는 AI 일 <b>${state.stats.jobs.waiting}개</b> · ${esc(whenLabel(state.stats.jobs.nextAt))} 자동으로 다시</span>` : ''}
+      ${state.stats?.jobs?.waiting ? `<span class="bar-caption jobs-line">⏳ 기다리는 AI 일 <b>${state.stats.jobs.waiting}개</b> · 작가 탭 '지금 채우기'를 누르면 해요</span>` : ''}
     </button>`;
   const sayIt = (t) => { const el = $('#tamaSay'); if (el) el.textContent = t; };
   const bounce = (cls) => { const el = $('#tama'); el.classList.remove('jump', 'drink'); void el.offsetWidth; el.classList.add(cls); };
@@ -721,7 +721,7 @@ function jobsHtml() {
   const name = (x) => (x.kind === 'analyze' ? state.items.find((i) => i.id === x.target)?.title || '항목' : x.target);
   return `<h3 class="section-title" style="margin:20px 0 8px">기다리는 AI 일 ${j.waiting}개</h3>
     <ul class="job-list">${j.list.map((x) => `<li><span><b>${esc(KIND[x.kind] || x.kind)}</b> ${esc(name(x))}</span><small>${esc(whenLabel(x.runAt))} 다시${x.tries ? ` · ${x.tries}번 실패` : ''}</small></li>`).join('')}</ul>
-    <p class="hint">AI 한도에 걸려 못 한 일이에요. 한도가 풀리면 1시간 안에 자동으로 이어서 해요 (앱을 열어도 한 건씩 해요).</p>`;
+    <p class="hint">AI 한도에 걸려 못 한 일이에요. 저절로 하지 않아요. 작가 탭의 '지금 채우기'를 누르면 그때 구글 AI로 해요.</p>`;
 }
 
 function openEnergy() {
@@ -768,7 +768,6 @@ function openEnergy() {
 
 /* ─────────────── 전시관 정보 팝업: 위치 · 운영시간 · 휴관일 · 지금 하는 전시 ─────────────── */
 
-const VENUE_STALE = 7 * 24 * 3600 * 1000; // 7일 지나면 새로 찾기
 
 async function openVenue(name, keys = null) {
   const mine = (keys ? state.items.filter((i) => placeMatches(i.place, keys)) : state.items.filter((i) => i.place === name))
@@ -849,10 +848,8 @@ async function openVenue(name, keys = null) {
 
   try {
     const { venue } = await api(`/api/venues/${encodeURIComponent(name)}`);
-    if ((!venue || Date.now() - venue.updatedAt > VENUE_STALE) && state.loggedIn && state.stats?.ai?.configured !== false) {
-      show(venue);
-      refresh();
-    } else show(venue);
+    // 오래된 정보라도 AI 로 저절로 새로 찾지 않습니다. '새로 찾기'를 눌러야 해요. (2026-11-29)
+    show(venue);
   } catch (err) {
     show(null);
     toast(err.message);
@@ -1329,7 +1326,7 @@ function renderWorks(a) {
   const box = $('#aiWorks');
   const works = a.works || [];
   if (!works.length) {
-    box.innerHTML = a.description ? '' : '<p class="hint">새 작가는 저장하면 AI가 소개와 대표작 그림을 자동으로 찾아요. 잠시 뒤 다시 열어 보세요.</p>';
+    box.innerHTML = a.description ? '' : '<p class="hint">아직 소개가 없어요. 작가 탭의 '지금 채우기'를 누르면 AI가 소개와 대표작 그림을 찾아요.</p>';
     return;
   }
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -1380,11 +1377,12 @@ function renderAutoBox() {
   const box = $('#autoBox');
   if (!box) return;
   const empty = state.artists.filter((a) => !a.description || !a.works?.length).length;
-  if (!state.artists.length) { box.innerHTML = ''; return; }
+  const waiting = state.stats?.jobs?.waiting || 0; // 전시관·항목 빈칸 일도 이 단추로
+  if (!state.artists.length && !waiting) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="auto-card">
-      <div><strong>${ICON.spark}소개·대표작 자동 채우기</strong>
-      <p>${autoRun ? esc(autoRun) : empty ? `비어 있는 작가 ${empty}명 · 1시간마다 자동으로 채워요 (AI 한도 안에서)` : '모든 작가에 소개와 대표작이 있어요'}</p></div>
-      ${empty && !autoRun ? '<button class="btn small" id="autoNow" type="button">지금 채우기</button>' : ''}
+      <div><strong>${ICON.spark}소개·대표작 AI로 채우기</strong>
+      <p>${autoRun ? esc(autoRun) : empty || waiting ? `${empty ? `비어 있는 작가 ${empty}명` : `기다리는 AI 일 ${waiting}개`} · 누르기 전에는 AI를 쓰지 않아요` : '모든 작가에 소개와 대표작이 있어요'}</p></div>
+      ${(empty || waiting) && !autoRun ? '<button class="btn small" id="autoNow" type="button">지금 채우기</button>' : ''}
     </div>`;
   if ($('#autoNow')) $('#autoNow').onclick = () => needLogin(runAuto);
 }
@@ -1816,7 +1814,7 @@ function openEditor(it = null) {
       draft.uploading--;
       renderPhotos();
     }));
-    if (!draft.autoDone && firstPhoto()) { draft.autoDone = true; runAutoFill(); }
+    // 사진을 올려도 AI 는 저절로 돌지 않습니다. '사진으로 채우기'를 눌러야 해요. (2026-11-29)
   };
 
   // ── AI 자동 채우기: 첫 사진을 보고 분류·제목·작가·전시관·태그를 채웁니다. 이미 적은 칸은 건드리지 않습니다.
@@ -1877,13 +1875,14 @@ function openEditor(it = null) {
         draft.aiLater = key;
         draft.aiRetryAt = err.data?.retryAt || 0;
         draft.aiCategory = !draft.catTouched;
-        hint(`AI 한도에 걸렸어요. 이대로 저장하면 ${whenLabel(draft.aiRetryAt)} 이후 AI가 빈칸(제목·작가·태그 등)을 자동으로 채워요.`);
+        hint(`AI 한도에 걸렸어요. 이대로 저장해 두면 나중에 작가 탭 '지금 채우기'를 누를 때 빈칸을 채워요.`);
       } else hint(`AI 자동 채우기를 못 했어요: ${err.message}`);
     }
     $('#aiFill').disabled = false;
   };
   const showAiFill = () => { $('#aiFill').hidden = !firstPhoto(); };
-  $('#aiFill').onclick = () => runAutoFill(true);
+  // 처음 누르면 빈칸만, 한 번 더 누르면 다시 채우기
+  $('#aiFill').onclick = () => { const again = !!draft.autoDone; draft.autoDone = true; runAutoFill(again); };
   new MutationObserver(showAiFill).observe($('#photos'), { childList: true });
   showAiFill();
 
@@ -1944,7 +1943,7 @@ function openEditor(it = null) {
       else state.items.unshift(res.item);
       closeSheet();
       await refreshArtists();
-      toast(body.aiLater ? '저장했어요. AI 한도가 풀리면 빈칸을 채워 둘게요' : it ? '수정했어요' : '추가했어요');
+      toast(body.aiLater ? '저장했어요. 나중에 \'지금 채우기\'를 누르면 빈칸을 채워요' : it ? '수정했어요' : '추가했어요');
       if (body.aiLater) loadStats();
     } catch (err) {
       toast(err.message);
@@ -2053,6 +2052,7 @@ async function runBulk(files) {
     <h2>사진 ${files.length}장 정리하기</h2>
     <p class="bulk-step" id="bulkStep">사진 올리는 중… 0/${files.length}</p>
     <div class="bulk-thumbs" id="bulkThumbs">${photos.map((p, i) => `<img src="${p.url}" alt="" data-i="${i}" />`).join('')}</div>
+    <label class="bulk-ai"><input type="checkbox" id="bulkAi" /> AI로 같은 관람끼리 묶고 제목·작가 채우기 (구글 AI 사용)</label>
     <ul class="bulk-list" id="bulkList"></ul>
     <p class="hint" id="bulkSum"></p>
     <div class="btn-row" style="margin-top:16px"><button class="btn ghost" type="button" id="bulkStop">그만하기</button></div>`,
@@ -2084,17 +2084,20 @@ async function runBulk(files) {
   if (!ok.length) { step('사진을 하나도 올리지 못했어요.'); $('#bulkStop').textContent = '닫기'; return; }
 
   // ② 같은 관람끼리 묶기
-  step('AI가 같은 전시·같은 영화끼리 묶는 중…');
+  const useAi = !!$('#bulkAi')?.checked; // 눌렀을 때만 AI 사용 (2026-11-29)
+  if ($('#bulkAi')) $('#bulkAi').disabled = true;
+  step(useAi ? 'AI가 같은 전시·같은 영화끼리 묶는 중…' : '찍은 날짜끼리 묶는 중…');
   let groups;
   let aiNote = '';
   let later = null; // 한도에 걸렸으면 { retryAt } → 새 항목마다 나중에 AI가 채우도록
-  try {
+  if (!useAi) groups = groupByDay(ok);
+  else try {
     ({ groups } = await api('/api/group', { method: 'POST', body: { photos: ok.map((p) => ({ data: p.thumb, date: p.date, blob: p.smallBlob })) } }));
   } catch (err) {
     groups = groupByDay(ok);
     if (err.status === 429) {
       later = { retryAt: err.data?.retryAt || 0 };
-      aiNote = `AI 한도에 걸려서 찍은 날짜끼리 묶었어요. ${whenLabel(later.retryAt)} 이후 AI가 각 항목의 제목·분류·작가를 자동으로 채워요`;
+      aiNote = `AI 한도에 걸려서 찍은 날짜끼리 묶었어요. 나중에 작가 탭 '지금 채우기'를 누르면 제목·분류·작가를 채워요`;
     } else aiNote = `AI로 묶지 못해서 찍은 날짜끼리 묶었어요 (${err.message})`;
   }
   if (stop) { ok.forEach((p) => api(`/api/images/${p.key}`, { method: 'DELETE' }).catch(() => {})); return; }

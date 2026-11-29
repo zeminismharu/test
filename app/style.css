@@ -716,3 +716,5 @@ textarea.field { min-height: 120px; line-height: 1.6; }
 .viewer-nav.next { right: 16px; }
 .viewer-nav[hidden] { display: none; }
 .viewer-count { position: absolute; top: calc(22px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); color: #fff; font-size: 14px; font-weight: 700; background: rgba(255, 255, 255, .15); padding: 4px 12px; border-radius: 999px; }
+.bulk-ai { display: flex; gap: 8px; align-items: center; font-size: 14px; color: #4E5968; margin: 4px 0 12px; }
+.bulk-ai input { width: 18px; height: 18px; }

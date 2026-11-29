@@ -1,5 +1,5 @@
 // 홈 화면 앱용 서비스 워커: 화면 파일은 늘 새로 받고(안 되면 저장본), 사진은 저장본을 먼저 씁니다. API 는 건드리지 않음.
-const CACHE = 'reference-v2';
+const CACHE = 'reference-v3';
 const SHELL = ['/', '/style.css', '/app.js', '/common.js', '/favicon.svg', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {
