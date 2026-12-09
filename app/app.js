@@ -1326,7 +1326,7 @@ function renderWorks(a) {
   const box = $('#aiWorks');
   const works = a.works || [];
   if (!works.length) {
-    box.innerHTML = a.description ? '' : '<p class="hint">아직 소개가 없어요. 작가 탭의 '지금 채우기'를 누르면 AI가 소개와 대표작 그림을 찾아요.</p>';
+    box.innerHTML = a.description ? '' : '<p class="hint">아직 소개가 없어요. 작가 탭의 ‘지금 채우기’를 누르면 AI가 소개와 대표작 그림을 찾아요.</p>';
     return;
   }
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
