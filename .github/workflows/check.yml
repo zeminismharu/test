@@ -29,5 +29,11 @@ jobs:
           for (const v of venues) console.log([JSON.stringify(v.name), '휴관=' + JSON.stringify(v.info?.closed || ''), '시간=' + JSON.stringify((v.info?.hours || '').replace(/\n/g, ' / ')), '찾은날=' + (v.updatedAt ? day(v.updatedAt) : '-')].join(' | '));
           console.log('\n가볼 곳');
           for (const t of todo) console.log([t.name, t.area, t.done ? '체크' : '', t.visited ? 'visited=' + t.visited : ''].join(' | '), JSON.stringify(Object.keys(t)));
+          console.log('\n최근 올리거나 고친 항목 (2026-11-20 이후)');
+          for (const i of items.filter((x) => Math.max(x.createdAt, x.updatedAt || 0) > Date.parse('2026-11-20'))) console.log(JSON.stringify({ id: i.id, cat: i.category, title: i.title, place: i.place, artist: i.artist, memo: (i.memo || '').slice(0, 200), caps: Object.values(i.captions || {}).map((c) => c.slice(0, 80)), imgs: i.images.length, files: (i.files || []).length, created: new Date(i.createdAt + 9 * 3600e3).toISOString().slice(0, 16), updated: i.updatedAt ? new Date(i.updatedAt + 9 * 3600e3).toISOString().slice(0, 16) : '' }));
+          const { wish = [] } = await get('/api/wish').catch(() => ({}));
+          console.log('\n보고 싶은 전시'); for (const w of wish) console.log(JSON.stringify(w));
+          const st = await get('/api/stats').catch(() => ({}));
+          console.log('\nstats', JSON.stringify(st).slice(0, 600));
           JS
           node check.mjs
