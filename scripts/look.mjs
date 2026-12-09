@@ -24,7 +24,7 @@ for (const [name, dev] of runs) {
   // 첫 항목 열어 보기
   try {
     await page.goto(B + '/', { waitUntil: 'networkidle' });
-    const card = page.locator('.card, .item, [data-id]').first();
+    const card = page.locator('#grid > *').first();
     if (await card.count()) { await card.click(); await page.waitForTimeout(2000); await page.screenshot({ path: `shots/${name}_detail.png` }); console.log(`[${name}] 항목 열기 → ${page.url()}`); }
   } catch (e) { console.log(`[${name}] 항목 열기 실패: ${e.message}`); }
   await ctx.close();
