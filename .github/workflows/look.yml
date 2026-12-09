@@ -1,0 +1,18 @@
+name: 사이트 열어 보기 (화면 사진·오류)
+
+# 실제 사이트를 휴대폰·컴퓨터 크기 브라우저로 열어 화면 사진과 오류를 남깁니다. 읽기만 합니다.
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node scripts/look.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
