@@ -43,6 +43,7 @@
 - 작가 키맵(2026-10-12 사장님 요청 "작가 키앱"): 첫 화면 분류 탭 아래 둥근 작가 단추 줄(대표작 그림 또는 내 사진이 얼굴). 누르면 그 작가만, 다시 누르면 해제, '작가 보기'로 작가 화면. 지금 분류에 있는 작가만 보임.
 - 사람이 고른 대표작: `data/artist-works.json` + `.github/workflows/artist-works.yml` (list = 페이지별 그림 후보·옆 글 보기, apply = 그림 받아 올리고 저장). 2026-10-12 5명(김 크리스틴 선·박서보·김보희·김세은·박혜수) 10점을 그림 옆 작품 이름과 대조해 넣음. 정민희는 웹에서 정보를 못 찾아 비워 둠.
 - 전시관 정보 직접 넣기(2026-11-29 사장님: "월요일에 여는 미술관이 없네"): AI 한도로 전시관 정보가 비어 모두 '모름'이었음. `data/venues.json`(17곳, 공식·관광 사이트로 확인) + `.github/workflows/venues.yml` 로 /api/import. 7일 지나면 로그인 상태에서 AI 가 새로 고칠 수 있음.
+- 지금 하는 전시 넣기(2026-12-25 사장님: Claude Duet 이 매주 화요일·매달 1일 찾는 17곳 전시를 사이트에도, 방법 A): `data/exhibitions.json` {checkedAt, venues:[{venue, exhibitions:[{title, artist, period "YYYY.MM.DD ~ YYYY.MM.DD", desc}]}]} 이 main 에 올라오면 `.github/workflows/exhibitions.yml` → scripts/import-exhibitions.mjs 가 venues.info.exhibitions 만 바꿈(운영시간 등 유지, 이름은 가볼 곳과 맞춤, 최대 8개, AI 안 씀). 전시관 팝업 제목 옆에 'YYYY.MM.DD 확인'(info.exhibitionsCheckedAt).
 - 데이터 점검: `.github/workflows/check.yml` (공개 API 읽기만, 항목·가볼 곳을 로그로). 이 작업 환경에서는 pages.dev 에 직접 못 들어가서 만듦.
 - 영화 연도별 기록: 같은 해 같은 제목은 1편. 칭호는 app.js MOVIE_TITLES.
 - 컴퓨터에서 사진 넘기기(2026-11-22 사장님: 컴퓨터에서 사진을 옆으로 못 넘김): 상세 화면 사진 양옆 ‹ › 단추(마우스가 있는 기기에서만 보임, @media hover·pointer:fine), 키보드 ← →. 크게 보기도 여러 장 넘기기(‹ › 단추·← →·손가락 밀기, '2 / 5'), Esc 는 크게 보기만 먼저 닫음, 크게 보기에서 넘기면 뒤의 상세 화면도 같은 사진으로. openViewer(src, caption, list, index, onMove).
