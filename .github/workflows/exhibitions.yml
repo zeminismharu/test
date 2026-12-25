@@ -1,0 +1,23 @@
+name: 지금 하는 전시 넣기 (정리본)
+
+# data/exhibitions.json 이 main 에 올라오면 '가볼 곳 → 전시관 → 지금 하는 전시' 칸에 넣습니다.
+# 운영시간·휴관일은 그대로 두고 전시 목록만 바꿉니다. 구글 AI 는 쓰지 않습니다.
+on:
+  push:
+    branches: [main]
+    paths: ['data/exhibitions.json']
+  workflow_dispatch:
+
+concurrency:
+  group: exhibitions
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 넣기
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: node scripts/import-exhibitions.mjs

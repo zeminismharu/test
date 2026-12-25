@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-11-29",
+  "venues": [
+    {
+      "venue": "국제갤러리",
+      "exhibitions": [
+        { "title": "BLANK", "artist": "제니 홀저", "period": "2026.11.19 ~ 2027.01.31", "desc": "한옥 공간에서 열리는 제니 홀저 개인전" },
+        { "title": "줄기와 마디 (Stems and Nodes)", "artist": "이희준", "period": "2026.11.19 ~ 2027.01.31", "desc": "K1·K2관에서 열리는 이희준 개인전" }
+      ]
+    }
+  ]
+}

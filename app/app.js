@@ -805,7 +805,7 @@ async function openVenue(name, keys = null) {
         ${row('홈페이지', i.website, `<a href="${esc(site)}" target="_blank" rel="noopener noreferrer">${esc(i.website)}</a>`)}
       </div>
       ${!i.address && !i.hours && !i.closed ? '<p class="hint">주소·운영시간을 확인하지 못했어요. 지도에서 찾아 주세요.</p>' : ''}
-      <h3 class="section-title" style="margin:24px 0 10px">지금 하는 전시</h3>
+      <h3 class="section-title" style="margin:24px 0 10px">지금 하는 전시${i.exhibitionsCheckedAt ? ` <span class="hint" style="font-weight:500">${esc(i.exhibitionsCheckedAt.replace(/-/g, '.'))} 확인</span>` : ''}</h3>
       ${(i.exhibitions || []).length ? `<ul class="vex">${i.exhibitions.map((e, n) => `<li>
           <strong>${esc(e.title)}</strong>
           <span>${esc([e.period, e.artist].filter(Boolean).join(' · '))}</span>
@@ -816,7 +816,7 @@ async function openVenue(name, keys = null) {
         </li>`).join('')}</ul>` : '<p class="hint">진행 중인 전시를 확인하지 못했어요. 홈페이지에서 확인해 주세요.</p>'}
       ${i.notes ? `<p class="vnotes">${esc(i.notes)}</p>` : ''}
       ${(v.sources || []).length ? `<ul class="sources">${v.sources.map((s) => `<li><a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join('')}</ul>` : ''}
-      <p class="venue-foot">${fmtDate(v.updatedAt)}에 AI가 ${v.sources?.length ? '구글 검색으로 ' : ''}정리한 정보예요. 틀릴 수 있으니 가기 전에 홈페이지에서 꼭 확인하세요.</p>
+      <p class="venue-foot">${i.exhibitionsCheckedAt ? '공식·관광 사이트를 보고 정리한 정보예요' : `${fmtDate(v.updatedAt)}에 AI가 ${v.sources?.length ? '구글 검색으로 ' : ''}정리한 정보예요`}. 틀릴 수 있으니 가기 전에 홈페이지에서 꼭 확인하세요.</p>
       <button class="btn ghost block" id="vRefresh" type="button">${ICON.spark}정보 새로 찾기</button>`;
     $('#vRefresh').onclick = () => refresh();
     body.querySelectorAll('.wish-add').forEach((b) => (b.onclick = () => needLogin(async () => {
